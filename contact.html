@@ -1,107 +1,219 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr" data-theme="dark" data-page="contact">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Contact | Signature Touch Technical Services LLC</title>
-<meta name="description" content="Contact Signature Touch Technical Services LLC in Dubai — WhatsApp, phone, email or visit our office on Sheikh Zayed Road.">
+<title>Contact &amp; About | Signature Touch Technical Services LLC, Dubai</title>
+<meta name="description" content="Talk to Signature Touch Technical Services LLC in Dubai — free site visits, clear quotations. Call, WhatsApp or request a visit.">
+<script>
+(function(){try{
+ var d=document.documentElement,t=localStorage.getItem('st-theme');
+ if(!t)t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+ d.setAttribute('data-theme',t);
+ var l=localStorage.getItem('st-lang');
+ if(!l){var n=(navigator.language||'en').slice(0,2).toLowerCase();l=(n==='fr'||n==='ar')?n:'en';}
+ d.setAttribute('lang',l);d.setAttribute('dir',l==='ar'?'rtl':'ltr');
+}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
+<div class="topbar">
+  <div class="topbar-row">
+    <span class="tb-note" data-i18n="tb.note">Free site visits across Dubai</span>
+    <div class="tb-links">
+      <a href="tel:+971585383382">
+        <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2-2a1 1 0 0 1 1-.25 11 11 0 0 0 3.5.56 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.4a1 1 0 0 1 1 1 11 11 0 0 0 .56 3.5 1 1 0 0 1-.25 1Z"/></svg>
+        <span>+971 58 538 3382</span></a>
+      <a href="https://wa.me/971564671660" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M20.5 11.6A8.4 8.4 0 0 1 7.9 19L3.5 20.5l1.6-4.3a8.4 8.4 0 1 1 15.4-4.6Z"/></svg>
+        <span>WhatsApp</span></a>
+      <span class="tb-social">
+        <a href="https://www.instagram.com/sitouch.home/" target="_blank" rel="noopener" aria-label="Instagram">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://www.google.com/search?q=Signature+Touch+Technical+Services+LLC" target="_blank" rel="noopener" aria-label="Google Business">
+          <svg viewBox="0 0 24 24"><path d="M21 12.2c0 5-3.4 8.5-8.5 8.5a8.7 8.7 0 1 1 0-17.4 8.3 8.3 0 0 1 5.8 2.3l-2.4 2.3a4.8 4.8 0 0 0-3.4-1.3 5.4 5.4 0 0 0 0 10.8c3.4 0 4.7-2.4 4.9-3.7h-4.9v-3H21Z"/></svg></a>
+      </span>
+    </div>
+  </div>
+</div>
+
 <header class="site-header">
   <div class="nav-row">
-    <a class="brand" href="index.html"><span class="dot"></span>SIGNATURE TOUCH</a>
+    <a class="brand" href="index.html"><span class="mark">ST</span><span>SIGNATURE TOUCH</span></a>
     <nav class="main-nav">
-      <a href="index.html">Home</a>
-      <a href="services.html">Services</a>
-      <a href="about.html">About</a>
-      <a href="contact.html" class="active">Contact</a>
+      <a href="index.html" data-i18n="nav.maintenance">Maintenance</a>
+      <a href="renovation.html" data-i18n="nav.renovation">Renovation</a>
+      <a href="furnishing.html" data-i18n="nav.furnishing">Furnishing</a>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-outline" href="tel:+971564671660">Call Us</a>
-      <a class="btn" href="https://wa.me/971564671660" target="_blank" rel="noopener">WhatsApp</a>
+      <div class="lang">
+        <button class="ctrl lang-btn" aria-label="Language" data-i18n-aria="nav.langLabel">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>
+          <span class="lang-current">EN</span>
+        </button>
+        <div class="lang-menu">
+          <button data-lang="en">English</button>
+          <button data-lang="fr">Français</button>
+          <button data-lang="ar">العربية</button>
+        </div>
+      </div>
+      <button class="ctrl theme-toggle" aria-label="Switch day / night" data-i18n-aria="nav.themeLabel" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.6M12 19.4V22M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M2 12h2.6M19.4 12H22M4.2 19.8l1.9-1.9M17.9 6.1l1.9-1.9"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+      </button>
+      <a class="btn btn-brand btn-sm" href="https://book.sitouch.com/booking" target="_blank" rel="noopener" data-i18n="nav.book">Book now</a>
     </div>
-    <button class="menu-toggle" aria-label="Open menu">&#9776;</button>
+    <button class="menu-toggle" aria-label="Menu">&#9776;</button>
   </div>
 </header>
 
-<section class="hero" style="padding-bottom: 20px;">
-  <img class="hero-bg" src="images/technicien-renovation.jpg" alt="">
-  <div class="hero-overlay"></div>
-  <div class="hero-inner" style="padding: 80px 24px 60px;">
-    <span class="eyebrow">Contact</span>
-    <h1>Let's Talk About Your Project</h1>
-    <p class="lead">The fastest way to reach us is WhatsApp — send your address and what you need, and we'll come back with next steps the same day.</p>
+<section class="tight">
+  <div class="wrap">
+    <span class="eyebrow rv"><span class="bar"></span><span data-i18n="c.eyebrow">Contact &amp; about</span></span>
+    <h1 class="rv" style="max-width:13ch" data-i18n="c.h1">Let's look at it together.</h1>
+    <p class="lead rv" style="margin-top:22px" data-i18n="c.lead">Signature Touch Technical Services LLC is a licensed Dubai provider covering apartment renovation, property maintenance, plumbing, electrical works, carpentry and interior upgrades. Small repair or full fit-out, the same team handles it — with a free site visit before we quote.</p>
   </div>
 </section>
 
-<section>
-  <div class="container">
+<section class="flush">
+  <div class="wrap">
     <div class="contact-grid">
-      <div>
-        <ul class="contact-list">
-          <li>
-            <span class="icon">&#128222;</span>
-            <div><strong>WhatsApp &amp; Phone</strong><span><a href="tel:+971564671660">+971 56 467 1660</a></span></div>
-          </li>
-          <li>
-            <span class="icon">&#9993;&#65039;</span>
-            <div><strong>Email</strong><span><a href="mailto:info@signaturetouch.company">info@signaturetouch.company</a></span></div>
-          </li>
-          <li>
-            <span class="icon">&#128205;</span>
-            <div><strong>Office</strong><span>Sheikh Zayed Road, White Swan Building, Office 104-435, Trade Center First, Dubai, UAE</span></div>
-          </li>
-          <li>
-            <span class="icon">&#128337;</span>
-            <div><strong>Hours</strong><span>Monday &ndash; Sunday, 08:00 &ndash; 23:00</span></div>
-          </li>
-        </ul>
-        <div style="margin-top: 32px;">
-          <a class="btn btn-gold" href="https://wa.me/971564671660" target="_blank" rel="noopener">Message Us on WhatsApp</a>
+      <div class="rv">
+        <div class="c-item">
+          <span class="k" data-i18n="c.k1">Phone</span>
+          <a class="v" href="tel:+971585383382">+971 58 538 3382</a><br>
+          <a class="v" href="tel:+971585773382">+971 58 577 3382</a>
+        </div>
+        <div class="c-item">
+          <span class="k" data-i18n="c.kWa">WhatsApp</span>
+          <a class="v" href="https://wa.me/971564671660" target="_blank" rel="noopener">+971 56 467 1660</a>
+        </div>
+        <div class="c-item">
+          <span class="k" data-i18n="c.k2">Email</span>
+          <a class="v" href="mailto:info@signaturetouch.company">info@signaturetouch.company</a>
+        </div>
+        <div class="c-item">
+          <span class="k" data-i18n="c.k3">Office</span>
+          <a class="v" href="https://www.google.com/maps/search/?api=1&query=White+Swan+Building+Sheikh+Zayed+Road+Trade+Center+First+Dubai" target="_blank" rel="noopener" data-i18n="f.address">Sheikh Zayed Road, White Swan Building, Office 104-435, Trade Center First, Dubai</a>
+        </div>
+        <div class="c-item">
+          <span class="k" data-i18n="c.k4">Book a maintenance job</span>
+          <a class="v" href="https://book.sitouch.com/booking" target="_blank" rel="noopener">book.sitouch.com</a>
+        </div>
+        <div class="c-item" style="border-bottom:1px solid var(--line)">
+          <span class="k" data-i18n="c.k5">Instagram</span>
+          <a class="v" href="https://www.instagram.com/sitouch.home/" target="_blank" rel="noopener">@sitouch.home</a>
         </div>
       </div>
-      <div class="map-embed">
+      <div class="map rv">
         <iframe
-          src="https://www.google.com/maps?q=White+Swan+Building+Sheikh+Zayed+Road+Trade+Center+1+Dubai&output=embed"
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          title="Signature Touch office location on Sheikh Zayed Road, Dubai">
-        </iframe>
+          title="Signature Touch office location"
+          src="https://www.google.com/maps?q=White+Swan+Building+Sheikh+Zayed+Road+Trade+Center+First+Dubai&output=embed"
+          loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="quote">
+  <div class="wrap">
+    <div class="section-head rv">
+      <span class="eyebrow"><span class="bar"></span><span data-i18n="c.quoteEyebrow">Free quotation</span></span>
+      <h2 data-i18n="c.quoteH2">Tell us about the project.</h2>
+      <p class="lead" data-i18n="c.quoteLead">Free site visit anywhere in Dubai. Sending this opens WhatsApp with your details filled in — you check it and press send.</p>
+    </div>
+    <form class="form rv" id="quote-form">
+      <div class="row2">
+        <div>
+          <label for="q-name" data-i18n="c.lName">Full name</label>
+          <input type="text" id="q-name" name="name" required>
+        </div>
+        <div>
+          <label for="q-phone" data-i18n="c.lPhone">Phone</label>
+          <input type="tel" id="q-phone" name="phone" placeholder="+971" required>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="q-service" data-i18n="c.lService">What do you need</label>
+          <select id="q-service" name="service">
+            <option data-i18n="c.o1">Maintenance / repair</option>
+            <option data-i18n="c.o2">Renovation</option>
+            <option data-i18n="c.o3">Furnishing</option>
+            <option data-i18n="c.o4">Not sure yet</option>
+          </select>
+        </div>
+        <div>
+          <label for="q-property" data-i18n="c.lProperty">Property type</label>
+          <select id="q-property" name="property">
+            <option data-i18n="c.p1">Apartment</option>
+            <option data-i18n="c.p2">Villa</option>
+            <option data-i18n="c.p3">Office</option>
+            <option data-i18n="c.p4">Shop / commercial</option>
+            <option data-i18n="c.p5">Other</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="q-details" data-i18n="c.lDetails">Tell us a bit more</label>
+        <textarea id="q-details" name="details" rows="4"></textarea>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-brand" data-i18n="c.submit">Send on WhatsApp</button>
+      </div>
+      <p class="hint"><span data-i18n="c.hintA">Prefer to talk? Call</span>
+        <a href="tel:+971585383382" style="border-bottom:1px solid var(--line)">+971 58 538 3382</a>.</p>
+    </form>
   </div>
 </section>
 
 <footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
+  <div class="wrap">
+    <div class="f-grid">
       <div>
         <h4>Signature Touch Technical Services LLC</h4>
-        <p>Renovation &middot; Maintenance &middot; Home Furnishing Services in Dubai.</p>
+        <p data-i18n="f.aboutText">Licensed maintenance, renovation and furnishing across Dubai. Free site visits, clear quotations, work done by our own team.</p>
       </div>
       <div>
-        <h4>Quick Links</h4>
-        <a href="index.html">Home</a>
-        <a href="services.html">Services</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
+        <h4 data-i18n="f.servicesH">Services</h4>
+        <a href="index.html" data-i18n="nav.maintenance">Maintenance</a>
+        <a href="renovation.html" data-i18n="nav.renovation">Renovation</a>
+        <a href="furnishing.html" data-i18n="nav.furnishing">Furnishing</a>
+        <a href="https://book.sitouch.com/booking" target="_blank" rel="noopener" data-i18n="f.booking">Booking system</a>
       </div>
       <div>
-        <h4>Contact</h4>
-        <a href="tel:+971564671660">+971 56 467 1660</a>
+        <h4 data-i18n="f.contactH">Contact</h4>
+        <a href="tel:+971585383382">+971 58 538 3382</a>
+        <a href="tel:+971585773382">+971 58 577 3382</a>
         <a href="mailto:info@signaturetouch.company">info@signaturetouch.company</a>
-        <a href="https://wa.me/971564671660" target="_blank" rel="noopener">WhatsApp Us</a>
+        <a href="https://wa.me/971564671660" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="contact.html" data-i18n="f.contactAbout">Contact &amp; about</a>
+      </div>
+      <div>
+        <h4 data-i18n="f.followH">Follow</h4>
+        <div class="socials">
+          <a href="https://www.instagram.com/sitouch.home/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>
+          </a>
+          <a href="https://www.google.com/search?q=Signature+Touch+Technical+Services+LLC" target="_blank" rel="noopener" aria-label="Google Business" title="Google Business">
+            <svg viewBox="0 0 24 24"><path d="M21 12.2c0 5-3.4 8.5-8.5 8.5a8.7 8.7 0 1 1 0-17.4 8.3 8.3 0 0 1 5.8 2.3l-2.4 2.3a4.8 4.8 0 0 0-3.4-1.3 5.4 5.4 0 0 0 0 10.8c3.4 0 4.7-2.4 4.9-3.7h-4.9v-3H21Z"/></svg>
+          </a>
+        </div>
       </div>
     </div>
-    <div class="footer-bottom">
-      <span>&copy; <span id="year">2026</span> Signature Touch Technical Services LLC. All rights reserved.</span>
-      <span>Sheikh Zayed Road, White Swan Building, Office 104-435, Trade Center First, Dubai, UAE</span>
+    <div class="f-bottom">
+      <span>&copy; <span id="year">2026</span> Signature Touch Technical Services LLC</span>
+      <a href="https://www.google.com/maps/search/?api=1&query=White+Swan+Building+Sheikh+Zayed+Road+Trade+Center+First+Dubai" target="_blank" rel="noopener" data-i18n="f.address">Sheikh Zayed Road, White Swan Building, Office 104-435, Trade Center First, Dubai</a>
     </div>
   </div>
 </footer>
 
+<script src="js/i18n.js"></script>
 <script src="js/script.js"></script>
 </body>
 </html>
