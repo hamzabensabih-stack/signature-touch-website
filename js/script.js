@@ -231,7 +231,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // charges à la charge du client, affichées dans la liste et reprises sur le devis
     var EXCLUSIONS = [
-      ["it.excl1", "Building management approvals and permits are arranged by the client — we help with the paperwork, but those fees are not included."],
+      ["it.excl1", "Building management approvals and permits are at the client's charge — we assist with the paperwork whenever needed."],
       ["it.excl2", "Access to the unit, lifts, power and water, provided at no cost to us."]
     ];
 
