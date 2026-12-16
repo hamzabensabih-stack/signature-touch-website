@@ -504,6 +504,9 @@ section.flush{padding-top:0}
 .sheet-item.y{background:rgba(var(--brand-glow),.07)}
 .sheet-item.y i{background:rgba(var(--brand-glow),.22);border-color:rgba(var(--brand-glow),.6)}
 .sheet-item.y span{font-weight:600}
+/* ajouté par le client : même vert, un ton plus soutenu */
+.sheet-item.y.added{background:rgba(var(--brand-glow),.16)}
+.sheet-item.y.added i{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .sheet-item.off{text-decoration:line-through;opacity:.5}
 .sheet-item.off i{background:none;color:var(--muted);border-color:var(--line)}
 
@@ -535,6 +538,20 @@ section.flush{padding-top:0}
   transition:opacity .18s;
 }
 .sheet-footer-cta:hover{opacity:.88}
+.sheet-footer-btns{flex:none;display:flex;align-items:center;gap:10px}
+.sheet-footer-quote{
+  flex:none;white-space:nowrap;background:none;color:var(--brand);
+  border:1px solid rgba(var(--brand-glow),.55);border-radius:999px;
+  padding:12px 18px;font-family:var(--body);font-size:.8rem;font-weight:600;cursor:pointer;
+  transition:background .18s,border-color .18s;
+}
+.sheet-footer-quote:hover{background:rgba(var(--brand-glow),.12);border-color:var(--brand)}
+.sheet-footer-quote[disabled]{opacity:.6;cursor:default}
+@media (max-width:560px){
+  .sheet-footer{gap:10px}
+  .sheet-footer-btns{flex-direction:column-reverse;align-items:stretch;gap:7px}
+  .sheet-footer-quote,.sheet-footer-cta{padding:10px 16px;justify-content:center}
+}
 
 /* ---------- Shareable package / item-list links ---------- */
 .sheet-actions{display:flex;align-items:center;gap:10px;flex:none}
