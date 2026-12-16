@@ -132,24 +132,42 @@ document.addEventListener("DOMContentLoaded", function () {
     sheet.innerHTML =
       '<div class="sheet-panel" role="dialog" aria-modal="true">' +
       '<div class="sheet-media"><img alt=""></div>' +
-      '<header class="sheet-head"><div><span class="sheet-kicker"></span>' +
+      '<header class="sheet-head">' +
+      '<div class="sheet-head-main">' +
+      '<button type="button" class="sheet-back" aria-label="Back">&#8592;</button>' +
+      '<div><span class="sheet-kicker"></span>' +
       '<h3 class="sheet-title"></h3><div class="sheet-price"></div></div>' +
+      '</div>' +
       '<div class="sheet-actions">' +
       '<button type="button" class="copy-link sheet-copy">' + LINK_ICON + '<span class="cl-label"></span></button>' +
       '<button class="sheet-close" aria-label="Close">&#10005;</button>' +
       '</div></header>' +
+      '<div class="sheet-preview">' +
+      '<button type="button" class="sheet-open-list"></button>' +
+      '<p class="sheet-tag"></p>' +
+      '<ul class="sheet-feat"></ul>' +
+      '<p class="sheet-opt"></p>' +
+      '</div>' +
       '<div class="sheet-legend"></div><div class="sheet-body"></div></div>';
     document.body.appendChild(sheet);
 
+    var sPanel = sheet.querySelector(".sheet-panel");
+    var sBack = sheet.querySelector(".sheet-back");
     var sTitle = sheet.querySelector(".sheet-title");
     var sKick = sheet.querySelector(".sheet-kicker");
     var sMedia = sheet.querySelector(".sheet-media img");
     var sPrice = sheet.querySelector(".sheet-price");
+    var sPreview = sheet.querySelector(".sheet-preview");
+    var sTag = sheet.querySelector(".sheet-tag");
+    var sFeat = sheet.querySelector(".sheet-feat");
+    var sOpt = sheet.querySelector(".sheet-opt");
+    var sOpenList = sheet.querySelector(".sheet-open-list");
     var sBody = sheet.querySelector(".sheet-body");
     var sLeg = sheet.querySelector(".sheet-legend");
     var sCopyBtn = sheet.querySelector(".sheet-copy");
     var sCopyLabel = sCopyBtn.querySelector(".cl-label");
     var currentPack = null;
+    var currentMode = "preview";
 
     function t(k, fb) {
       var d = DICT[html.getAttribute("lang") || "en"] || DICT.en;
@@ -212,22 +230,39 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
 
-    function render(pack) {
-      currentPack = pack;
+    function countIncluded(pack) {
       var col = PACKS.indexOf(pack);
-      var D = window.ST_ITEMS, out = "", inc = 0, tot = 0;
+      var D = window.ST_ITEMS, inc = 0, tot = 0;
+      D.cats.forEach(function (cat) {
+        D.items[cat].forEach(function (r) { tot++; if (r[col + 1] === 1) inc++; });
+      });
+      return { inc: inc, tot: tot };
+    }
 
+    function renderList(pack) {
+      var col = PACKS.indexOf(pack);
+      var D = window.ST_ITEMS, out = "";
       D.cats.forEach(function (cat) {
         var rows = D.items[cat], lis = "";
         rows.forEach(function (r) {
           var v = r[col + 1];
-          tot++; if (v === 1) inc++;
           lis += '<li class="' + MARK[v][0] + '"><i>' + MARK[v][1] + '</i>' + r[0] + "</li>";
         });
         out += '<section class="sheet-cat"><h4>' + t(cat, cat) + "</h4><ul>" + lis + "</ul></section>";
       });
+      sLeg.innerHTML =
+        '<span><i class="y">✓</i>' + t("it.inc", "Included") + "</span>" +
+        '<span><i class="o">◆</i>' + t("it.opt", "Optional / to the design") + "</span>" +
+        '<span><i class="n">–</i>' + t("it.no", "Not included") + "</span>";
+      sBody.innerHTML = out;
+    }
 
+    function render(pack, mode) {
+      currentPack = pack;
+      currentMode = mode || "preview";
+      var counts = countIncluded(pack);
       var card = document.getElementById("pkg-" + pack);
+
       var media = card && card.querySelector(".pkg-media img");
       if (media) { sMedia.src = media.src; sMedia.alt = media.alt; sMedia.style.display = ""; }
       else { sMedia.removeAttribute("src"); sMedia.style.display = "none"; }
@@ -235,31 +270,48 @@ document.addEventListener("DOMContentLoaded", function () {
       var unitEl = card && card.querySelector(".pkg-unit");
       sPrice.textContent = (priceEl ? priceEl.textContent : "") + (unitEl ? " · " + unitEl.textContent : "");
 
-      sKick.textContent = t("it.eyebrow", "Included, item by item");
-      sTitle.textContent = NAMES[pack] + " — " + inc + " / " + tot;
-      sLeg.innerHTML =
-        '<span><i class="y">✓</i>' + t("it.inc", "Included") + "</span>" +
-        '<span><i class="o">◆</i>' + t("it.opt", "Optional / to the design") + "</span>" +
-        '<span><i class="n">–</i>' + t("it.no", "Not included") + "</span>";
-      sBody.innerHTML = out;
+      sTitle.textContent = NAMES[pack];
+      sOpenList.textContent = counts.inc + " " + t("it.ofTotal", "of " + counts.tot + " items included");
 
+      sPanel.classList.toggle("mode-list", currentMode === "list");
+      sBack.style.display = currentMode === "list" ? "" : "none";
+
+      if (currentMode === "list") {
+        sKick.textContent = t("it.eyebrow", "Included, item by item");
+        renderList(pack);
+        sCopyLabel.textContent = t("pk.copyShort", "Copy link");
+        sCopyBtn.setAttribute("aria-label", t("pk.copyListAria", "Copy a link to this item list"));
+      } else {
+        sKick.textContent = "";
+        var tagEl = card && card.querySelector(".pkg-tag");
+        sTag.textContent = tagEl ? tagEl.textContent : "";
+        var feats = card ? card.querySelectorAll(".pkg-list li") : [];
+        sFeat.innerHTML = "";
+        feats.forEach(function (li) {
+          var l = document.createElement("li"); l.textContent = li.textContent; sFeat.appendChild(l);
+        });
+        var optPara = card ? card.querySelectorAll(".pkg-tag")[1] : null;
+        sOpt.textContent = optPara ? optPara.textContent : "";
+        sCopyLabel.textContent = t("pk.copyShort", "Copy link");
+        sCopyBtn.setAttribute("aria-label", t("pk.copyAria", "Copy a link to this package"));
+      }
       sCopyBtn.classList.remove("copied");
-      sCopyLabel.textContent = t("pk.copyShort", "Copy link");
-      sCopyBtn.setAttribute("aria-label", t("pk.copyListAria", "Copy a link to this item list"));
     }
 
-    function openSheet(pack) {
-      render(pack);
+    function openSheet(pack, mode) {
+      render(pack, mode);
       sheet.classList.add("open");
       document.body.style.overflow = "hidden";
     }
+    sOpenList.addEventListener("click", function () { render(currentPack, "list"); });
+    sBack.addEventListener("click", function () { render(currentPack, "preview"); });
     function closeSheet() {
       sheet.classList.remove("open");
       document.body.style.overflow = "";
     }
 
     packBtns.forEach(function (b) {
-      b.addEventListener("click", function () { openSheet(b.getAttribute("data-pack")); });
+      b.addEventListener("click", function () { openSheet(b.getAttribute("data-pack"), "list"); });
     });
     sheet.querySelector(".sheet-close").addEventListener("click", closeSheet);
     sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
@@ -267,14 +319,14 @@ document.addEventListener("DOMContentLoaded", function () {
       if (e.key === "Escape" && sheet.classList.contains("open")) closeSheet();
     });
     sCopyBtn.addEventListener("click", function () {
-      if (currentPack) shareLink(sCopyBtn, sCopyLabel, currentPack, true);
+      if (currentPack) shareLink(sCopyBtn, sCopyLabel, currentPack, currentMode === "list");
     });
 
-    /* ---- "copy link to this package" button on each card ---- */
+    /* ---- "copy link to this package" button on each card: opens the preview popup ---- */
     document.querySelectorAll(".pkg-copy[data-pack]").forEach(function (b) {
       var label = b.querySelector(".cl-label");
       b.addEventListener("click", function () {
-        shareLink(b, label, b.getAttribute("data-pack"), true);
+        shareLink(b, label, b.getAttribute("data-pack"), false);
       });
     });
 
@@ -294,9 +346,9 @@ document.addEventListener("DOMContentLoaded", function () {
           card.classList.add("pkg-focus");
           window.setTimeout(function () { card.classList.remove("pkg-focus"); }, 2400);
         }, 60);
-        if (qp.get("view") === "list") {
-          window.setTimeout(function () { openSheet(linkedPack); }, reduceMotion ? 60 : 420);
-        }
+        window.setTimeout(function () {
+          openSheet(linkedPack, qp.get("view") === "list" ? "list" : "preview");
+        }, reduceMotion ? 60 : 420);
       }
     }
   }
