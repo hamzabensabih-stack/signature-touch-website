@@ -504,6 +504,16 @@ section.flush{padding-top:0}
 .sheet-item.y{background:rgba(var(--brand-glow),.07)}
 .sheet-item.y i{background:rgba(var(--brand-glow),.22);border-color:rgba(var(--brand-glow),.6)}
 .sheet-item.y span{font-weight:600}
+/* articles ajoutables mais pas encore chiffrés : "sur devis" */
+.sheet-item .oq{margin-inline-start:auto;flex:none;font-size:.66rem;font-style:normal;
+  color:var(--muted);letter-spacing:.04em;padding-top:3px;white-space:nowrap}
+/* ce que le pack ne couvre pas, rappelé pendant la sélection */
+.sheet-excl{margin-top:26px;padding:16px 18px;border:1px solid var(--line);border-radius:12px}
+.sheet-excl h4{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ember);margin:0 0 10px}
+.sheet-excl ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sheet-excl li{font-size:.8rem;line-height:1.45;color:var(--muted);padding-inline-start:14px;position:relative}
+.sheet-excl li::before{content:"—";position:absolute;inset-inline-start:0;color:var(--ember)}
 /* ajouté par le client : même vert, un ton plus soutenu */
 .sheet-item.y.added{background:rgba(var(--brand-glow),.16)}
 .sheet-item.y.added i{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
