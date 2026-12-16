@@ -504,6 +504,11 @@ section.flush{padding-top:0}
 .sheet-item.y{background:rgba(var(--brand-glow),.07)}
 .sheet-item.y i{background:rgba(var(--brand-glow),.22);border-color:rgba(var(--brand-glow),.6)}
 .sheet-item.y span{font-weight:600}
+/* notre prestation : toujours là, jamais décochable */
+.sheet-svc .sheet-item.locked{background:rgba(var(--brand-glow),.1);cursor:default;opacity:1}
+.sheet-svc .sheet-item.locked i{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.sheet-svc .sheet-item.locked span{font-weight:600}
+.sheet-svc .sheet-item.locked .oq{color:var(--brand);font-weight:600;font-size:.72rem}
 /* articles ajoutables mais pas encore chiffrés : "sur devis" */
 .sheet-item .oq{margin-inline-start:auto;flex:none;font-size:.66rem;font-style:normal;
   color:var(--muted);letter-spacing:.04em;padding-top:3px;white-space:nowrap}
