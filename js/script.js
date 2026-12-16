@@ -50,6 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (t) document.title = t;
 
     if (window.ST_refreshSize) window.ST_refreshSize();
+    if (window.ST_refreshCounts) window.ST_refreshCounts();
 
     var cur = document.querySelector(".lang-current");
     if (cur) cur.textContent = l.toUpperCase();
@@ -209,28 +210,47 @@ document.addEventListener("DOMContentLoaded", function () {
       return Math.round(n).toLocaleString("en-US") + " AED";
     }
 
-    /* builds (or rebuilds) the default selection state for a pack from the catalogue
-       flags + the published per-item sell prices, keeping any edits already made
-       this session for that same pack */
+    var OF_TOTAL_TPL = { en: "of {tot} items included", fr: "articles inclus sur {tot}",
+                         ar: "بنداً مشمولاً من {tot}" };
+    function ofTotalText(tot) {
+      var l = html.getAttribute("lang") || "en";
+      return (OF_TOTAL_TPL[l] || OF_TOTAL_TPL.en).replace("{tot}", tot);
+    }
+
+    function livePack(pack) {
+      return publicData && publicData.packs && publicData.packs[pack];
+    }
+
+    /* builds (or rebuilds) the selection state for a pack straight from the live
+       dispatch data (what Hamza's "Dispatch" button published) — this is what
+       makes the checklist react immediately to changes made in the admin.
+       window.ST_ITEMS (the static catalogue snapshot) is used only to order items
+       into categories, and as a read-only fallback if live data can't be reached. */
     function ensureSelection(pack) {
       if (selection[pack]) return selection[pack];
-      var col = PACKS.indexOf(pack);
       var D = window.ST_ITEMS, sel = {};
-      var byKey = {};
-      if (publicData && publicData.packs && publicData.packs[pack]) {
-        publicData.packs[pack].items.forEach(function (it) {
-          byKey[it.cat + "|" + it.en] = it;
+      var order = {}, n = 0;
+      D.cats.forEach(function (cat) {
+        D.items[cat].forEach(function (r) { order[cat + "|" + r[0]] = n++; });
+      });
+      var live = livePack(pack);
+      if (live) {
+        live.items.forEach(function (it) {
+          var key = it.cat + "|" + it.en;
+          sel[key] = { cat: it.cat, name: it.en, included: it.status === "included",
+                       sell: it.sell, order: order[key] !== undefined ? order[key] : 1e6,
+                       checked: it.status === "included" };
+        });
+      } else {
+        var col = PACKS.indexOf(pack);
+        D.cats.forEach(function (cat) {
+          D.items[cat].forEach(function (r) {
+            var key = cat + "|" + r[0];
+            sel[key] = { cat: cat, name: r[0], included: r[col + 1] === 1,
+                         sell: null, order: order[key], checked: r[col + 1] === 1 };
+          });
         });
       }
-      D.cats.forEach(function (cat) {
-        D.items[cat].forEach(function (r) {
-          var flag = r[col + 1];
-          var key = cat + "|" + r[0];
-          var pub = byKey[key];
-          sel[key] = { flag: flag, name: r[0], cat: cat,
-                       sell: pub ? pub.sell : null, checked: flag === 1 };
-        });
-      });
       selection[pack] = sel;
       return sel;
     }
@@ -253,8 +273,8 @@ document.addEventListener("DOMContentLoaded", function () {
       Object.keys(sel).forEach(function (k) {
         var it = sel[k];
         if (it.sell == null) return;
-        if (it.flag === 1 && !it.checked) delta -= it.sell;
-        if (it.flag === 2 && it.checked) delta += it.sell;
+        if (it.included && !it.checked) delta -= it.sell; // removed
+        if (!it.included && it.checked) delta += it.sell; // added
       });
       var ex = ensureExtras();
       Object.keys(ex).forEach(function (k) { if (ex[k].checked) delta += ex[k].price; });
@@ -267,8 +287,8 @@ document.addEventListener("DOMContentLoaded", function () {
       var removed = [], added = [];
       Object.keys(sel).forEach(function (k) {
         var it = sel[k];
-        if (it.flag === 1 && !it.checked) removed.push(it.name);
-        if (it.flag === 2 && it.checked) added.push(it.name);
+        if (it.included && !it.checked) removed.push(it.name);
+        if (!it.included && it.checked) added.push(it.name);
       });
       Object.keys(ex).forEach(function (k) { if (ex[k].checked) added.push(ex[k].en); });
       var sizeBtn = document.querySelector('.seg button[data-size="' + currentSize + '"]');
@@ -338,44 +358,60 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function countIncluded(pack) {
+      var live = livePack(pack);
+      if (live) {
+        var inc = 0;
+        live.items.forEach(function (it) { if (it.status === "included") inc++; });
+        return { inc: inc, tot: live.items.length };
+      }
       var col = PACKS.indexOf(pack);
-      var D = window.ST_ITEMS, inc = 0, tot = 0;
+      var D = window.ST_ITEMS, inc2 = 0, tot = 0;
       D.cats.forEach(function (cat) {
-        D.items[cat].forEach(function (r) { tot++; if (r[col + 1] === 1) inc++; });
+        D.items[cat].forEach(function (r) { tot++; if (r[col + 1] === 1) inc2++; });
       });
-      return { inc: inc, tot: tot };
+      return { inc: inc2, tot: tot };
     }
 
     function itemMarkup(key, it) {
-      var interactive = it.flag !== 0 && it.sell != null;
-      var checked = it.flag === 0 ? false : it.checked;
+      var interactive = it.sell != null;
       var cls, mark;
-      if (it.flag === 0) { cls = "n"; mark = "–"; }
-      else if (checked) { cls = "y"; mark = "✓"; }
-      else if (it.flag === 1) { cls = "off"; mark = "✕"; } // was included, client removed it
-      else { cls = "o"; mark = "+"; } // optional, not added yet
+      if (it.checked) { cls = "y"; mark = "✓"; }
+      else if (it.included) { cls = "off"; mark = "✕"; } // was included, client removed it
+      else if (interactive) { cls = "o"; mark = "+"; } // not included, can be added
+      else { cls = "n"; mark = "–"; } // not included, no price yet
       return '<li><button type="button" class="sheet-item ' + cls + (interactive ? " pick" : "") +
         '" data-key="' + key.replace(/"/g, "&quot;") + '"' +
         (interactive ? "" : " disabled") +
-        (it.flag !== 0 && it.sell == null ? ' title="' + t("it.noPrice", "Price not set yet — contact us to adjust") + '"' : "") +
-        "><i>" + mark + "</i><span>" + it.name + "</span>" +
-        (it.sell != null && it.flag !== 0 ? '<span class="px">' + (checked === (it.flag === 1) ? "" : (it.flag === 1 ? "−" : "+")) + fmtAED(it.sell).replace(" AED", "") + "</span>" : "") +
-        "</button></li>";
+        (!interactive ? ' title="' + t("it.noPrice", "Price not set yet — contact us to adjust") + '"' : "") +
+        "><i>" + mark + "</i><span>" + it.name + "</span></button></li>";
     }
 
     function renderList(pack) {
-      var sel = ensureSelection(pack), D = window.ST_ITEMS, out = "";
-      var interactive = packBasePrice(pack) != null;
+      var sel = ensureSelection(pack), out = "";
+      var live = livePack(pack);
+      var interactive = packBasePrice(pack) != null && !!live;
       if (interactive) {
         out += '<p class="sheet-extras-hint" style="margin-bottom:18px">' +
           t("it.hint", "Tap an item to include or remove it — the price below updates as you go.") + "</p>";
+      } else if (!live && publicData !== null) {
+        out += '<p class="sheet-extras-hint" style="margin-bottom:18px">' +
+          t("it.readOnly", "Live pricing isn't available right now — this list is for reference only.") + "</p>";
       }
-      D.cats.forEach(function (cat) {
-        var rows = D.items[cat], lis = "";
-        rows.forEach(function (r) {
-          var key = cat + "|" + r[0];
-          lis += itemMarkup(key, sel[key]);
-        });
+      var byCat = {};
+      Object.keys(sel).forEach(function (k) {
+        var it = sel[k];
+        (byCat[it.cat] = byCat[it.cat] || []).push([k, it]);
+      });
+      var catOrder = window.ST_ITEMS.cats;
+      var cats = Object.keys(byCat).sort(function (a, b) {
+        var ia = catOrder.indexOf(a), ib = catOrder.indexOf(b);
+        if (ia === -1) ia = 999;
+        if (ib === -1) ib = 999;
+        return ia - ib;
+      });
+      cats.forEach(function (cat) {
+        var rows = byCat[cat].sort(function (a, b) { return (a[1].order || 0) - (b[1].order || 0); });
+        var lis = rows.map(function (pair) { return itemMarkup(pair[0], pair[1]); }).join("");
         out += '<section class="sheet-cat"><h4>' + t(cat, cat) + "</h4><ul>" + lis + "</ul></section>";
       });
 
@@ -397,8 +433,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
       sLeg.innerHTML =
         '<span><i class="y">✓</i>' + t("it.inc", "Included") + "</span>" +
-        '<span><i class="o">◆</i>' + t("it.opt", "Optional / to the design") + "</span>" +
-        '<span><i class="n">–</i>' + t("it.no", "Not included") + "</span>";
+        '<span><i class="o">+</i>' + t("it.add", "Available to add") + "</span>" +
+        '<span><i class="n">–</i>' + t("it.no", "Not available") + "</span>";
       sBody.innerHTML = out;
 
       sBody.querySelectorAll(".sheet-item.pick[data-key]").forEach(function (btn) {
@@ -417,15 +453,6 @@ document.addEventListener("DOMContentLoaded", function () {
           updateFooter(pack);
         });
       });
-
-      if (!publicData && publicData !== false) {
-        loadPublicData().then(function () {
-          if (currentMode === "list" && currentPack === pack) {
-            delete selection[pack]; extraSelection = null;
-            renderList(pack); updateFooter(pack);
-          }
-        });
-      }
     }
 
     function updateFooter(pack) {
@@ -454,7 +481,7 @@ document.addEventListener("DOMContentLoaded", function () {
       sPrice.textContent = (priceEl ? priceEl.textContent : "") + (unitEl ? " · " + unitEl.textContent : "");
 
       sTitle.textContent = NAMES[pack];
-      sOpenList.textContent = counts.inc + " " + t("it.ofTotal", "of " + counts.tot + " items included");
+      sOpenList.textContent = counts.inc + " " + ofTotalText(counts.tot);
 
       sPanel.classList.toggle("mode-list", currentMode === "list");
       sBack.style.display = currentMode === "list" ? "" : "none";
@@ -510,7 +537,26 @@ document.addEventListener("DOMContentLoaded", function () {
       window.open("https://wa.me/971564671660?text=" + encodeURIComponent(waInquiryText(currentPack)), "_blank");
     });
 
-    loadPublicData();
+    function refreshCardCounts() {
+      PACKS.forEach(function (p) {
+        var counts = countIncluded(p);
+        var btn = document.querySelector('.pkg-count[data-pack="' + p + '"]');
+        if (!btn) return;
+        var strong = btn.querySelector("strong"), span = btn.querySelector("span");
+        if (strong) strong.textContent = counts.inc;
+        if (span) span.textContent = ofTotalText(counts.tot);
+      });
+    }
+    window.ST_refreshCounts = refreshCardCounts;
+
+    loadPublicData().then(function () {
+      refreshCardCounts();
+      if (sheet.classList.contains("open") && currentPack) {
+        delete selection[currentPack];
+        extraSelection = null;
+        render(currentPack, currentMode);
+      }
+    });
 
     /* ---- "copy link to this package" button on each card: opens the preview popup ---- */
     document.querySelectorAll(".pkg-copy[data-pack]").forEach(function (b) {
