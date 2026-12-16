@@ -153,8 +153,10 @@ document.addEventListener("DOMContentLoaded", function () {
       '<div class="sheet-footer">' +
       '<div><span class="sheet-footer-label"></span>' +
       '<span class="sheet-footer-price"></span></div>' +
+      '<div class="sheet-footer-btns">' +
+      '<button type="button" class="sheet-footer-quote"></button>' +
       '<button type="button" class="sheet-footer-cta"></button>' +
-      '</div></div>';
+      '</div></div></div>';
     document.body.appendChild(sheet);
 
     var sPanel = sheet.querySelector(".sheet-panel");
@@ -176,6 +178,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var sFootLabel = sheet.querySelector(".sheet-footer-label");
     var sFootPrice = sheet.querySelector(".sheet-footer-price");
     var sFootCta = sheet.querySelector(".sheet-footer-cta");
+    var sFootQuote = sheet.querySelector(".sheet-footer-quote");
     var currentPack = null;
     var currentMode = "preview";
     var PUBLIC_API = "https://admin.sitouch.com/api/public";
@@ -237,7 +240,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (live) {
         live.items.forEach(function (it) {
           var key = it.cat + "|" + it.en;
-          sel[key] = { cat: it.cat, name: it.en, included: it.status === "included",
+          sel[key] = { cat: it.cat, name: it.en, nameFr: it.fr, included: it.status === "included",
                        sell: it.sell, order: order[key] !== undefined ? order[key] : 1e6,
                        checked: it.status === "included" };
         });
@@ -279,6 +282,33 @@ document.addEventListener("DOMContentLoaded", function () {
       var ex = ensureExtras();
       Object.keys(ex).forEach(function (k) { if (ex[k].checked) delta += ex[k].price; });
       return base + delta;
+    }
+
+    // tout ce que le client a sous les yeux, mis en forme pour le devis PDF
+    function quoteData(pack) {
+      var base = packBasePrice(pack), total = computeTotal(pack);
+      if (base == null || total == null) return null;
+      var sel = ensureSelection(pack), ex = ensureExtras();
+      var lang = html.getAttribute("lang") || "en";
+      var kept = [], added = [], removed = [], extras = [];
+      Object.keys(sel).sort(function (a, b) { return (sel[a].order || 0) - (sel[b].order || 0); })
+        .forEach(function (k) {
+          var it = sel[k], cat = t(it.cat, it.cat);
+          if (it.checked && it.included) kept.push({ cat: cat, name: dispName(it) });
+          if (it.checked && !it.included) added.push({ name: dispName(it), price: it.sell || 0 });
+          if (!it.checked && it.included && it.sell != null) removed.push({ name: dispName(it), price: it.sell });
+        });
+      Object.keys(ex).forEach(function (k) {
+        if (!ex[k].checked) return;
+        var e = ex[k];
+        extras.push({ name: (lang === "fr" ? e.fr : e.en) || e.fr, unit: e.unit, price: e.price });
+      });
+      var sizeBtn = document.querySelector('.seg button[data-size="' + currentSize + '"]');
+      return {
+        packName: NAMES[pack], sizeLabel: sizeBtn ? sizeBtn.textContent.trim() : "",
+        basePrice: base, total: total, kept: kept, added: added, removed: removed,
+        extras: extras, lang: lang
+      };
     }
 
     function waInquiryText(pack) {
@@ -372,10 +402,26 @@ document.addEventListener("DOMContentLoaded", function () {
       return { inc: inc2, tot: tot };
     }
 
+    // l'admin fournit les deux langues : on affiche le nom français quand il existe
+    function dispName(it) {
+      return (html.getAttribute("lang") === "fr" && it.nameFr) ? it.nameFr : it.name;
+    }
+
+    // ordre d'affichage dans une catégorie : d'abord tout ce qui est coché (inclus
+    // d'origine + ajouts du client, à leur place naturelle dans la liste), puis les
+    // articles qu'on peut encore ajouter, puis les retirés, puis les indisponibles.
+    function itemRank(it) {
+      if (it.checked) return 0;
+      if (!it.included && it.sell != null) return 1;
+      if (it.included) return 2;
+      return 3;
+    }
+
     function itemMarkup(key, it) {
       var interactive = it.sell != null;
       var cls, mark;
-      if (it.checked) { cls = "y"; mark = "✓"; }
+      // un article ajouté par le client est vert lui aussi, mais un ton plus soutenu
+      if (it.checked) { cls = it.included ? "y" : "y added"; mark = "✓"; }
       else if (it.included) { cls = "off"; mark = "✕"; } // was included, client removed it
       else if (interactive) { cls = "o"; mark = "+"; } // not included, can be added
       else { cls = "n"; mark = "–"; } // not included, no price yet
@@ -383,7 +429,7 @@ document.addEventListener("DOMContentLoaded", function () {
         '" data-key="' + key.replace(/"/g, "&quot;") + '"' +
         (interactive ? "" : " disabled") +
         (!interactive ? ' title="' + t("it.noPrice", "Price not set yet — contact us to adjust") + '"' : "") +
-        "><i>" + mark + "</i><span>" + it.name + "</span></button></li>";
+        "><i>" + mark + "</i><span>" + dispName(it) + "</span></button></li>";
     }
 
     function renderList(pack) {
@@ -410,7 +456,11 @@ document.addEventListener("DOMContentLoaded", function () {
         return ia - ib;
       });
       cats.forEach(function (cat) {
-        var rows = byCat[cat].sort(function (a, b) { return (a[1].order || 0) - (b[1].order || 0); });
+        var rows = byCat[cat].sort(function (a, b) {
+          var ra = itemRank(a[1]), rb = itemRank(b[1]);
+          if (ra !== rb) return ra - rb;
+          return (a[1].order || 0) - (b[1].order || 0);
+        });
         var lis = rows.map(function (pair) { return itemMarkup(pair[0], pair[1]); }).join("");
         out += '<section class="sheet-cat"><h4>' + t(cat, cat) + "</h4><ul>" + lis + "</ul></section>";
       });
@@ -465,6 +515,9 @@ document.addEventListener("DOMContentLoaded", function () {
         sFootPrice.innerHTML = fmtAED(total) + "<small>" + t("it.estNote", "Indicative — confirmed on request") + "</small>";
       }
       sFootCta.textContent = t("it.requestBtn", "Request this");
+      // le devis n'a de sens que s'il y a un prix en face de la sélection
+      sFootQuote.textContent = t("it.quoteBtn", "Download quote");
+      sFootQuote.hidden = total == null || !window.ST_QUOTE;
     }
 
     function render(pack, mode) {
@@ -531,6 +584,22 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     sCopyBtn.addEventListener("click", function () {
       if (currentPack) shareLink(sCopyBtn, sCopyLabel, currentPack, currentMode === "list");
+    });
+    sFootQuote.addEventListener("click", function () {
+      if (!currentPack || !window.ST_QUOTE) return;
+      var data = quoteData(currentPack);
+      if (!data) return;
+      var label = sFootQuote.textContent;
+      sFootQuote.disabled = true;
+      sFootQuote.textContent = t("it.quoteWait", "Preparing…");
+      window.ST_QUOTE.download(data)["catch"](function () {
+        sFootQuote.textContent = t("it.quoteErr", "Couldn't generate");
+      }).then(function () {
+        setTimeout(function () {
+          sFootQuote.disabled = false;
+          sFootQuote.textContent = label;
+        }, 1200);
+      });
     });
     sFootCta.addEventListener("click", function () {
       if (!currentPack) return;
