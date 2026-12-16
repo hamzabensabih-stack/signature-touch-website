@@ -131,8 +131,9 @@ document.addEventListener("DOMContentLoaded", function () {
     sheet.className = "sheet";
     sheet.innerHTML =
       '<div class="sheet-panel" role="dialog" aria-modal="true">' +
+      '<div class="sheet-media"><img alt=""></div>' +
       '<header class="sheet-head"><div><span class="sheet-kicker"></span>' +
-      '<h3 class="sheet-title"></h3></div>' +
+      '<h3 class="sheet-title"></h3><div class="sheet-price"></div></div>' +
       '<div class="sheet-actions">' +
       '<button type="button" class="copy-link sheet-copy">' + LINK_ICON + '<span class="cl-label"></span></button>' +
       '<button class="sheet-close" aria-label="Close">&#10005;</button>' +
@@ -142,6 +143,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     var sTitle = sheet.querySelector(".sheet-title");
     var sKick = sheet.querySelector(".sheet-kicker");
+    var sMedia = sheet.querySelector(".sheet-media img");
+    var sPrice = sheet.querySelector(".sheet-price");
     var sBody = sheet.querySelector(".sheet-body");
     var sLeg = sheet.querySelector(".sheet-legend");
     var sCopyBtn = sheet.querySelector(".sheet-copy");
@@ -224,6 +227,14 @@ document.addEventListener("DOMContentLoaded", function () {
         out += '<section class="sheet-cat"><h4>' + t(cat, cat) + "</h4><ul>" + lis + "</ul></section>";
       });
 
+      var card = document.getElementById("pkg-" + pack);
+      var media = card && card.querySelector(".pkg-media img");
+      if (media) { sMedia.src = media.src; sMedia.alt = media.alt; sMedia.style.display = ""; }
+      else { sMedia.removeAttribute("src"); sMedia.style.display = "none"; }
+      var priceEl = card && card.querySelector(".pkg-price");
+      var unitEl = card && card.querySelector(".pkg-unit");
+      sPrice.textContent = (priceEl ? priceEl.textContent : "") + (unitEl ? " · " + unitEl.textContent : "");
+
       sKick.textContent = t("it.eyebrow", "Included, item by item");
       sTitle.textContent = NAMES[pack] + " — " + inc + " / " + tot;
       sLeg.innerHTML =
@@ -263,7 +274,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".pkg-copy[data-pack]").forEach(function (b) {
       var label = b.querySelector(".cl-label");
       b.addEventListener("click", function () {
-        shareLink(b, label, b.getAttribute("data-pack"), false);
+        shareLink(b, label, b.getAttribute("data-pack"), true);
       });
     });
 
