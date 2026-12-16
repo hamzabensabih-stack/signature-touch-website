@@ -213,6 +213,22 @@ document.addEventListener("DOMContentLoaded", function () {
       return Math.round(n).toLocaleString("en-US") + " AED";
     }
 
+    /* Part fixe du prix : notre travail de sélection, de coordination et de
+       supervision. Elle reste toujours au devis, même si le client décoche tout.
+       Le montant vient de l'admin ; 4 500 AED tant qu'il n'a pas été publié. */
+    var SERVICE_FEE = 4500;
+    function serviceFee(pack) {
+      var live = livePack(pack);
+      return (live && live.service) || SERVICE_FEE;
+    }
+
+    // articles de service : ils font partie de la prestation, on ne les retire pas
+    var LOCKED_ITEMS = [
+      "cat.civil|Hanging of paintings & mirrors",
+      "cat.civil|Basic cleaning & move-in preparation",
+      "cat.civil|Full functional check + report"
+    ];
+
     // charges à la charge du client, affichées dans la liste et reprises sur le devis
     var EXCLUSIONS = [
       ["it.excl1", "Building management approvals and permits are arranged by the client — we help with the paperwork, but those fees are not included."],
@@ -269,6 +285,9 @@ document.addEventListener("DOMContentLoaded", function () {
           });
         });
       }
+      LOCKED_ITEMS.forEach(function (k) {
+        if (sel[k] && sel[k].included) sel[k].locked = true; // inclus => jamais retirable
+      });
       selection[pack] = sel;
       return sel;
     }
@@ -296,7 +315,8 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       var ex = ensureExtras();
       Object.keys(ex).forEach(function (k) { if (ex[k].checked) delta += ex[k].price; });
-      return base + delta;
+      // notre travail de sélection et de coordination reste dû quoi qu'il arrive
+      return Math.max(base + delta, serviceFee(pack));
     }
 
     // tout ce que le client a sous les yeux, mis en forme pour le devis PDF
@@ -321,7 +341,8 @@ document.addEventListener("DOMContentLoaded", function () {
       var sizeBtn = document.querySelector('.seg button[data-size="' + currentSize + '"]');
       return {
         pack: pack, packName: NAMES[pack], sizeLabel: sizeBtn ? sizeBtn.textContent.trim() : "",
-        basePrice: base, total: total, kept: kept, added: added, removed: removed,
+        basePrice: base, service: serviceFee(pack), total: total,
+        kept: kept, added: added, removed: removed,
         extras: extras, lang: lang,
         exclusions: EXCLUSIONS.map(function (k) { return t(k[0], k[1]); })
       };
@@ -435,7 +456,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function itemMarkup(key, it) {
       // tout ce qui n'est pas inclus peut être ajouté ; sans prix publié, l'article
       // part sur le devis en "sur devis" au lieu de changer le total.
-      var pickable = !it.included || it.sell != null;
+      var pickable = !it.locked && (!it.included || it.sell != null);
       var onReq = it.sell == null && !it.included;
       var cls, mark;
       // un article ajouté par le client est vert lui aussi, mais un ton plus soutenu
@@ -461,6 +482,13 @@ document.addEventListener("DOMContentLoaded", function () {
         out += '<p class="sheet-extras-hint" style="margin-bottom:18px">' +
           t("it.readOnly", "Live pricing isn't available right now — this list is for reference only.") + "</p>";
       }
+      // notre propre travail, en tête de liste et jamais décochable
+      out += '<section class="sheet-cat sheet-svc"><h4>' + t("it.svcTitle", "Our service") + "</h4><ul>" +
+        '<li><button type="button" class="sheet-item y locked" disabled><i>&#10003;</i><span>' +
+        t("it.svcItem", "Item-by-item selection, coordination and on-site supervision") + "</span>" +
+        (packBasePrice(pack) != null ? '<em class="oq">' + fmtAED(serviceFee(pack)) + "</em>" : "") +
+        "</button></li></ul></section>";
+
       var byCat = {};
       Object.keys(sel).forEach(function (k) {
         var it = sel[k];

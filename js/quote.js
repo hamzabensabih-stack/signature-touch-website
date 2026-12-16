@@ -32,6 +32,8 @@
       s5: "Items included in the package",
       total: "FINAL TOTAL (AED)", apt: "apartment", item: "item", included: "Included",
       onReq: "On request", excl: "EXCLUSIONS (NOT INCLUDED)",
+      svc: "Item-by-item selection, coordination and on-site supervision",
+      goods: "Furniture, equipment and installation", svcUnit: "package",
       notes: "Note", terms: "TERMS & CONDITIONS",
       noteLines: [
         "Indicative quotation generated from the online configurator — confirmed after a site visit.",
@@ -60,6 +62,8 @@
       s5: "Articles inclus dans le pack",
       total: "TOTAL FINAL (AED)", apt: "appartement", item: "article", included: "Inclus",
       onReq: "Sur devis", excl: "NON COMPRIS",
+      svc: "Sélection article par article, coordination et supervision du chantier",
+      goods: "Mobilier, équipement et installation", svcUnit: "forfait",
       notes: "Note", terms: "CONDITIONS GÉNÉRALES",
       noteLines: [
         "Devis indicatif généré depuis le configurateur en ligne — confirmé après visite du logement.",
@@ -267,9 +271,16 @@
 
     tableHead();
 
-    // 1 — le pack
+    // 1 — le pack, décomposé : notre prestation, puis le mobilier
     sectionRow(T.s1);
-    row(data.packName + " — " + data.sizeLabel, T.apt, 1, fmt(data.basePrice));
+    var svc = data.service || 0;
+    var goods = data.basePrice - svc;
+    if (svc > 0 && goods > 0) {
+      row(T.svc, T.svcUnit, 1, fmt(svc));
+      row(data.packName + " — " + data.sizeLabel + " · " + T.goods, T.apt, 1, fmt(goods), { zebra: true });
+    } else {
+      row(data.packName + " — " + data.sizeLabel, T.apt, 1, fmt(data.basePrice));
+    }
 
     // 2 — retraits
     if (data.removed.length) {
