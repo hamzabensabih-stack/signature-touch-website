@@ -139,6 +139,8 @@ en: {
   "pk.s.s1":"Palatial Classic","pk.s.s2":"Modern Signature","pk.s.s3":"Botanical Signature",
   "pk.planH3":"2-year technical maintenance plan",
   "pk.planP":"Comprehensive technical support for any intervention inside the property, so it keeps performing long after handover. Available as an option on three of the packages.",
+  "pk.copyShort":"Copy link","pk.copyAria":"Copy a link to this package","pk.copyListAria":"Copy a link to this item list",
+  "pk.copied":"Copied!","pk.copyManual":"Copy this link:",
 
   "fu.ctaH2":"Furnishing a unit in Dubai?",
   "fu.ctaP":"Tell us the apartment and the budget. We come and measure, then come back with a package — furniture, joinery and styling in one quotation.",
@@ -292,6 +294,8 @@ fr: {
   "pk.s.s1":"Palatial Classic","pk.s.s2":"Modern Signature","pk.s.s3":"Botanical Signature",
   "pk.planH3":"Plan de maintenance technique 2 ans",
   "pk.planP":"Assistance technique complète pour toute intervention dans le bien, pour qu'il reste performant longtemps après la livraison. Proposé en option sur trois des packs.",
+  "pk.copyShort":"Copier le lien","pk.copyAria":"Copier un lien vers ce pack","pk.copyListAria":"Copier un lien vers cette liste d'articles",
+  "pk.copied":"Lien copié !","pk.copyManual":"Copiez ce lien :",
 
   "fu.ctaH2":"Vous meublez un bien à Dubaï ?",
   "fu.ctaP":"Dites-nous l'appartement et le budget. On vient mesurer, puis on revient avec un lot complet — mobilier, menuiserie et décoration dans un seul devis.",
@@ -445,6 +449,8 @@ ar: {
   "pk.s.s1":"Palatial Classic","pk.s.s2":"Modern Signature","pk.s.s3":"Botanical Signature",
   "pk.planH3":"خطة صيانة فنية لمدة سنتين",
   "pk.planP":"دعم فني شامل لأي تدخّل داخل العقار، ليبقى بأفضل حال بعد التسليم بوقت طويل. متاحة كخيار مع ثلاث من الباقات.",
+  "pk.copyShort":"نسخ الرابط","pk.copyAria":"نسخ رابط لهذه الباقة","pk.copyListAria":"نسخ رابط لقائمة البنود هذه",
+  "pk.copied":"تم نسخ الرابط!","pk.copyManual":"انسخ هذا الرابط:",
 
   "fu.ctaH2":"تؤثّث وحدة في دبي؟",
   "fu.ctaP":"أخبرنا بالشقة والميزانية. نأتي ونأخذ المقاسات، ثم نعود بحزمة كاملة — أثاث ونجارة وتنسيق في عرض سعر واحد.",
