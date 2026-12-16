@@ -30,21 +30,24 @@
       s1: "Turnkey furnishing package", s2: "Items removed from the package",
       s3: "Items added by the client", s4: "Optional extras",
       s5: "Items included in the package",
-      total: "TOTAL (AED)", apt: "apartment", item: "item", included: "Included",
+      total: "FINAL TOTAL (AED)", apt: "apartment", item: "item", included: "Included",
+      onReq: "On request", excl: "EXCLUSIONS (NOT INCLUDED)",
       notes: "Note", terms: "TERMS & CONDITIONS",
       noteLines: [
         "Indicative quotation generated from the online configurator — confirmed after a site visit.",
-        "Payment terms: 50% on order confirmation, 30% on delivery start, 20% on handover.",
-        "Typical delivery: 3 to 5 weeks from confirmation, depending on stock and site readiness."
+        "Duration: {dur}, excluding weekends and public holidays. Start and end dates are confirmed with you on WhatsApp.",
+        "Team on site: 5 to 7 people.",
+        "Payment terms: 50% on order confirmation, 40% on delivery start, 10% on handover."
       ],
       termLines: [
-        "Prices are in AED and exclude VAT unless stated otherwise.",
+        "All prices are in AED. The final total above is the amount payable — no VAT is charged.",
         "This quotation is valid for 30 days from the date above.",
         "Quantities and finishes are confirmed after a site survey; variations may adjust the final price.",
         "Items marked as added or removed reflect the client's own selection in the online configurator.",
-        "Access to the unit, lifts, power and water is provided by the client at no cost.",
+        "Items marked \"On request\" are quoted separately and are not part of the total above.",
         "Any work not listed above is excluded and quoted separately."
       ],
+      noteDurUnknown: "Start and end dates are confirmed with you on WhatsApp, excluding weekends and public holidays.",
       sigDate: "Date", sigClient: "Client signature",
       page: "Page", of: "of", generated: "Generated from sitouch.com on"
     },
@@ -55,24 +58,33 @@
       s1: "Pack d'ameublement clés en main", s2: "Articles retirés du pack",
       s3: "Articles ajoutés par le client", s4: "Extras en option",
       s5: "Articles inclus dans le pack",
-      total: "TOTAL (AED)", apt: "appartement", item: "article", included: "Inclus",
+      total: "TOTAL FINAL (AED)", apt: "appartement", item: "article", included: "Inclus",
+      onReq: "Sur devis", excl: "NON COMPRIS",
       notes: "Note", terms: "CONDITIONS GÉNÉRALES",
       noteLines: [
         "Devis indicatif généré depuis le configurateur en ligne — confirmé après visite du logement.",
-        "Conditions de paiement : 50% à la commande, 30% au démarrage de la livraison, 20% à la remise des clés.",
-        "Délai habituel : 3 à 5 semaines après confirmation, selon stock et disponibilité du logement."
+        "Durée d'exécution : {dur}, hors week-ends et jours fériés. Les dates de début et de fin sont confirmées avec vous sur WhatsApp.",
+        "Équipe sur site : 5 à 7 personnes.",
+        "Conditions de paiement : 50% à la commande, 40% au démarrage de la livraison, 10% à la remise des clés."
       ],
       termLines: [
-        "Les prix sont en AED et hors TVA sauf mention contraire.",
+        "Tous les prix sont en AED. Le total final ci-dessus est le montant à régler — aucune TVA n'est appliquée.",
         "Ce devis est valable 30 jours à compter de la date indiquée ci-dessus.",
         "Les quantités et finitions sont confirmées après visite ; toute variation peut ajuster le prix final.",
         "Les articles ajoutés ou retirés reflètent la sélection faite par le client dans le configurateur.",
-        "L'accès au logement, aux ascenseurs, à l'électricité et à l'eau est fourni par le client sans frais.",
+        "Les articles indiqués « Sur devis » sont chiffrés séparément et ne sont pas compris dans le total ci-dessus.",
         "Toute prestation non listée ci-dessus est exclue et fait l'objet d'un devis séparé."
       ],
+      noteDurUnknown: "Les dates de début et de fin sont confirmées avec vous sur WhatsApp, hors week-ends et jours fériés.",
       sigDate: "Date", sigClient: "Signature du client",
       page: "Page", of: "sur", generated: "Généré depuis sitouch.com le"
     }
+  };
+
+  // durée d'exécution connue, par pack
+  var DURATION = {
+    en: { essencia: "10 to 15 working days" },
+    fr: { essencia: "10 à 15 jours ouvrables" }
   };
 
   function dict(lang) { return L[lang] || L.en; }
@@ -267,11 +279,12 @@
       });
     }
 
-    // 3 — ajouts
+    // 3 — ajouts (sans prix publié : chiffrés séparément)
     if (data.added.length) {
       sectionRow(T.s3);
       data.added.forEach(function (it, i) {
-        row(it.name, T.item, 1, "+ " + fmt(it.price), { zebra: i % 2 === 1, amountColor: GREEN });
+        var amt = it.price == null ? T.onReq : "+ " + fmt(it.price);
+        row(it.name, T.item, 1, amt, { zebra: i % 2 === 1, amountColor: it.price == null ? MUTED : GREEN });
       });
     }
 
@@ -282,15 +295,6 @@
         row(it.name, it.unit || T.item, 1, "+ " + fmt(it.price), { zebra: i % 2 === 1, amountColor: GREEN });
       });
     }
-
-    // total
-    need(14);
-    doc.setFillColor(GREEN[0], GREEN[1], GREEN[2]);
-    doc.rect(M, y, RIGHT - M, 10, "F");
-    setFont(10, "bold", [255, 255, 255]);
-    doc.text(T.total, COL.desc, y + 6.6);
-    doc.text(fmt(data.total), COL.amt, y + 6.6, { align: "right" });
-    y += 16;
 
     // 5 — ce que le pack comprend
     if (data.kept.length) {
@@ -316,14 +320,49 @@
       y += 4;
     }
 
+    // puce dont les lignes suivantes restent alignées sous le texte
+    function bullet(mark, text, size, color) {
+      setFont(size, "normal", color); // la mesure et la découpe dépendent de la police courante
+      var indent = doc.getTextWidth(mark + " ");
+      var lines = doc.splitTextToSize(safe(text), RIGHT - M - 4 - indent);
+      lines.forEach(function (ln, i) {
+        need(6);
+        setFont(size, "normal", color);
+        if (i === 0) doc.text(safe(mark), M, y);
+        doc.text(ln, M + indent, y);
+        y += size > 7.9 ? 4.6 : 4.4;
+      });
+    }
+
+    // total final, en bas de tout ce qui a été sélectionné
+    need(16);
+    doc.setFillColor(GREEN[0], GREEN[1], GREEN[2]);
+    doc.rect(M, y, RIGHT - M, 11, "F");
+    setFont(10.5, "bold", [255, 255, 255]);
+    doc.text(T.total, COL.desc, y + 7.2);
+    doc.text(fmt(data.total), COL.amt, y + 7.2, { align: "right" });
+    y += 18;
+
+    // non compris
+    if (data.exclusions && data.exclusions.length) {
+      need(26);
+      setFont(9, "bold", GREEN);
+      doc.text(T.excl, M, y + 4);
+      y += 8;
+      data.exclusions.forEach(function (n) { bullet("•", n, 8, INK); });
+      y += 6;
+    }
+
     // notes
     need(30);
     setFont(9, "bold", GREEN);
     doc.text(T.notes, M, y + 4);
     y += 8;
+    var durMap = DURATION[data.lang === "fr" ? "fr" : "en"] || {};
+    var dur = durMap[data.pack];
     T.noteLines.forEach(function (n) {
-      var lines = doc.splitTextToSize(safe("• " + n), RIGHT - M - 4);
-      lines.forEach(function (ln) { need(6); setFont(8, "normal", INK); doc.text(ln, M, y); y += 4.6; });
+      if (n.indexOf("{dur}") !== -1) n = dur ? n.replace("{dur}", dur) : T.noteDurUnknown;
+      bullet("•", n, 8, INK);
     });
     y += 6;
 
@@ -332,10 +371,7 @@
     setFont(9, "bold", GREEN);
     doc.text(T.terms, M, y + 4);
     y += 8;
-    T.termLines.forEach(function (n, i) {
-      var lines = doc.splitTextToSize(safe((i + 1) + ". " + n), RIGHT - M - 4);
-      lines.forEach(function (ln) { need(6); setFont(7.8, "normal", MUTED); doc.text(ln, M, y); y += 4.4; });
-    });
+    T.termLines.forEach(function (n, i) { bullet((i + 1) + ".", n, 7.8, MUTED); });
     y += 12;
 
     // signature

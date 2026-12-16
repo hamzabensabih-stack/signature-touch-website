@@ -213,6 +213,12 @@ document.addEventListener("DOMContentLoaded", function () {
       return Math.round(n).toLocaleString("en-US") + " AED";
     }
 
+    // charges à la charge du client, affichées dans la liste et reprises sur le devis
+    var EXCLUSIONS = [
+      ["it.excl1", "Building management approvals and permits are arranged by the client — we help with the paperwork, but those fees are not included."],
+      ["it.excl2", "Access to the unit, lifts, power and water, provided at no cost to us."]
+    ];
+
     var OF_TOTAL_TPL = { en: "of {tot} items included", fr: "articles inclus sur {tot}",
                          ar: "بنداً مشمولاً من {tot}" };
     function ofTotalText(tot) {
@@ -238,6 +244,15 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       var live = livePack(pack);
       if (live) {
+        // le catalogue complet d'abord : tout ce que la dernière publication ne
+        // mentionne pas reste visible, en gris, et peut être demandé en option.
+        D.cats.forEach(function (cat) {
+          D.items[cat].forEach(function (r) {
+            var key = cat + "|" + r[0];
+            sel[key] = { cat: cat, name: r[0], included: false, sell: null,
+                         order: order[key], checked: false };
+          });
+        });
         live.items.forEach(function (it) {
           var key = it.cat + "|" + it.en;
           sel[key] = { cat: it.cat, name: it.en, nameFr: it.fr, included: it.status === "included",
@@ -295,7 +310,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .forEach(function (k) {
           var it = sel[k], cat = t(it.cat, it.cat);
           if (it.checked && it.included) kept.push({ cat: cat, name: dispName(it) });
-          if (it.checked && !it.included) added.push({ name: dispName(it), price: it.sell || 0 });
+          if (it.checked && !it.included) added.push({ name: dispName(it), price: it.sell });
           if (!it.checked && it.included && it.sell != null) removed.push({ name: dispName(it), price: it.sell });
         });
       Object.keys(ex).forEach(function (k) {
@@ -305,9 +320,10 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       var sizeBtn = document.querySelector('.seg button[data-size="' + currentSize + '"]');
       return {
-        packName: NAMES[pack], sizeLabel: sizeBtn ? sizeBtn.textContent.trim() : "",
+        pack: pack, packName: NAMES[pack], sizeLabel: sizeBtn ? sizeBtn.textContent.trim() : "",
         basePrice: base, total: total, kept: kept, added: added, removed: removed,
-        extras: extras, lang: lang
+        extras: extras, lang: lang,
+        exclusions: EXCLUSIONS.map(function (k) { return t(k[0], k[1]); })
       };
     }
 
@@ -412,24 +428,26 @@ document.addEventListener("DOMContentLoaded", function () {
     // articles qu'on peut encore ajouter, puis les retirés, puis les indisponibles.
     function itemRank(it) {
       if (it.checked) return 0;
-      if (!it.included && it.sell != null) return 1;
-      if (it.included) return 2;
-      return 3;
+      if (!it.included) return 1; // gris, juste après les inclus : ajoutable
+      return 2;                   // inclus mais retiré par le client
     }
 
     function itemMarkup(key, it) {
-      var interactive = it.sell != null;
+      // tout ce qui n'est pas inclus peut être ajouté ; sans prix publié, l'article
+      // part sur le devis en "sur devis" au lieu de changer le total.
+      var pickable = !it.included || it.sell != null;
+      var onReq = it.sell == null && !it.included;
       var cls, mark;
       // un article ajouté par le client est vert lui aussi, mais un ton plus soutenu
       if (it.checked) { cls = it.included ? "y" : "y added"; mark = "✓"; }
       else if (it.included) { cls = "off"; mark = "✕"; } // was included, client removed it
-      else if (interactive) { cls = "o"; mark = "+"; } // not included, can be added
-      else { cls = "n"; mark = "–"; } // not included, no price yet
-      return '<li><button type="button" class="sheet-item ' + cls + (interactive ? " pick" : "") +
+      else { cls = "o"; mark = "+"; }                    // not included, can be added
+      return '<li><button type="button" class="sheet-item ' + cls + (pickable ? " pick" : "") +
         '" data-key="' + key.replace(/"/g, "&quot;") + '"' +
-        (interactive ? "" : " disabled") +
-        (!interactive ? ' title="' + t("it.noPrice", "Price not set yet — contact us to adjust") + '"' : "") +
-        "><i>" + mark + "</i><span>" + dispName(it) + "</span></button></li>";
+        (pickable ? "" : " disabled") +
+        "><i>" + mark + "</i><span>" + dispName(it) + "</span>" +
+        (onReq ? '<em class="oq">' + t("it.onReq", "on request") + "</em>" : "") +
+        "</button></li>";
     }
 
     function renderList(pack) {
@@ -481,10 +499,15 @@ document.addEventListener("DOMContentLoaded", function () {
           "<ul>" + exLis + "</ul></div>";
       }
 
+      // ce que le pack ne couvre jamais : le client doit le savoir avant de demander
+      out += '<div class="sheet-excl"><h4>' + t("it.exclTitle", "Not included") + "</h4><ul>" +
+        EXCLUSIONS.map(function (k) {
+          return "<li>" + t(k[0], k[1]) + "</li>";
+        }).join("") + "</ul></div>";
+
       sLeg.innerHTML =
         '<span><i class="y">✓</i>' + t("it.inc", "Included") + "</span>" +
-        '<span><i class="o">+</i>' + t("it.add", "Available to add") + "</span>" +
-        '<span><i class="n">–</i>' + t("it.no", "Not available") + "</span>";
+        '<span><i class="o">+</i>' + t("it.add", "Available to add") + "</span>";
       sBody.innerHTML = out;
 
       sBody.querySelectorAll(".sheet-item.pick[data-key]").forEach(function (btn) {
@@ -505,14 +528,27 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
 
+    // articles ajoutés par le client mais pas encore chiffrés dans l'admin
+    function onRequestCount(pack) {
+      var sel = ensureSelection(pack), n = 0;
+      Object.keys(sel).forEach(function (k) {
+        var it = sel[k];
+        if (it.checked && !it.included && it.sell == null) n++;
+      });
+      return n;
+    }
+
     function updateFooter(pack) {
       var total = computeTotal(pack);
+      var nReq = onRequestCount(pack);
+      var reqNote = nReq ? " · " + t("it.nOnReq", "+{n} on request").replace("{n}", nReq) : "";
       if (total == null) {
         sFootLabel.textContent = "";
         sFootPrice.innerHTML = t("it.onRequest", "Price on request") + "<small></small>";
       } else {
         sFootLabel.textContent = t("it.estTotal", "Estimated total");
-        sFootPrice.innerHTML = fmtAED(total) + "<small>" + t("it.estNote", "Indicative — confirmed on request") + "</small>";
+        sFootPrice.innerHTML = fmtAED(total) +
+          "<small>" + t("it.estNote", "Indicative — confirmed on request") + reqNote + "</small>";
       }
       sFootCta.textContent = t("it.requestBtn", "Request this");
       // le devis n'a de sens que s'il y a un prix en face de la sélection
