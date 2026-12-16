@@ -119,12 +119,13 @@ document.addEventListener("DOMContentLoaded", function () {
     window.ST_refreshSize = function () { applySize(currentSize); };
   }
 
-  /* ---------- Per-package item list (modal) ---------- */
+  /* ---------- Per-package item list (modal) + shareable links ---------- */
   var packBtns = document.querySelectorAll(".pkg-count[data-pack]");
   if (packBtns.length && window.ST_ITEMS) {
     var PACKS = ["essencia", "elevation", "prestigia", "signature"];
     var NAMES = { essencia: "Essencia", elevation: "Elevation", prestigia: "Prestigia", signature: "Signature Touch" };
     var MARK = { 1: ["y", "✓"], 2: ["o", "◆"], 0: ["n", "–"] };
+    var LINK_ICON = '<svg viewBox="0 0 24 24"><path d="M9 15l6-6M10 7l1-1a4 4 0 1 1 6 6l-1 1M14 17l-1 1a4 4 0 1 1-6-6l1-1"/></svg>';
 
     var sheet = document.createElement("div");
     sheet.className = "sheet";
@@ -132,7 +133,10 @@ document.addEventListener("DOMContentLoaded", function () {
       '<div class="sheet-panel" role="dialog" aria-modal="true">' +
       '<header class="sheet-head"><div><span class="sheet-kicker"></span>' +
       '<h3 class="sheet-title"></h3></div>' +
-      '<button class="sheet-close" aria-label="Close">&#10005;</button></header>' +
+      '<div class="sheet-actions">' +
+      '<button type="button" class="copy-link sheet-copy">' + LINK_ICON + '<span class="cl-label"></span></button>' +
+      '<button class="sheet-close" aria-label="Close">&#10005;</button>' +
+      '</div></header>' +
       '<div class="sheet-legend"></div><div class="sheet-body"></div></div>';
     document.body.appendChild(sheet);
 
@@ -140,13 +144,73 @@ document.addEventListener("DOMContentLoaded", function () {
     var sKick = sheet.querySelector(".sheet-kicker");
     var sBody = sheet.querySelector(".sheet-body");
     var sLeg = sheet.querySelector(".sheet-legend");
+    var sCopyBtn = sheet.querySelector(".sheet-copy");
+    var sCopyLabel = sCopyBtn.querySelector(".cl-label");
+    var currentPack = null;
 
     function t(k, fb) {
       var d = DICT[html.getAttribute("lang") || "en"] || DICT.en;
       return d[k] || fb;
     }
 
+    /* ---- copy to clipboard, with a manual fallback if the browser refuses ---- */
+    function copyText(str) {
+      return new Promise(function (resolve) {
+        function fallback() {
+          var ok = false;
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = str;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "0";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus(); ta.select();
+            ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch (e) { ok = false; }
+          resolve(ok);
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(str).then(function () { resolve(true); }, fallback);
+        } else {
+          fallback();
+        }
+      });
+    }
+
+    function flashCopied(btn, labelEl) {
+      if (!labelEl) return;
+      btn.classList.add("copied");
+      labelEl.textContent = t("pk.copied", "Copied!");
+      window.clearTimeout(btn._clTimer);
+      btn._clTimer = window.setTimeout(function () {
+        btn.classList.remove("copied");
+        labelEl.textContent = t("pk.copyShort", "Copy link");
+      }, 1800);
+    }
+
+    function packUrl(pack, withList) {
+      var base = window.location.href.split("#")[0].split("?")[0];
+      var params = "pack=" + encodeURIComponent(pack);
+      if (withList) params += "&view=list";
+      return base + "?" + params + "#pkg-" + pack;
+    }
+
+    function shareLink(btn, labelEl, pack, withList) {
+      var url = packUrl(pack, withList);
+      copyText(url).then(function (ok) {
+        if (ok) {
+          flashCopied(btn, labelEl);
+        } else {
+          window.prompt(t("pk.copyManual", "Copy this link:"), url);
+        }
+      });
+    }
+
     function render(pack) {
+      currentPack = pack;
       var col = PACKS.indexOf(pack);
       var D = window.ST_ITEMS, out = "", inc = 0, tot = 0;
 
@@ -167,6 +231,10 @@ document.addEventListener("DOMContentLoaded", function () {
         '<span><i class="o">◆</i>' + t("it.opt", "Optional / to the design") + "</span>" +
         '<span><i class="n">–</i>' + t("it.no", "Not included") + "</span>";
       sBody.innerHTML = out;
+
+      sCopyBtn.classList.remove("copied");
+      sCopyLabel.textContent = t("pk.copyShort", "Copy link");
+      sCopyBtn.setAttribute("aria-label", t("pk.copyListAria", "Copy a link to this item list"));
     }
 
     function openSheet(pack) {
@@ -187,6 +255,39 @@ document.addEventListener("DOMContentLoaded", function () {
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && sheet.classList.contains("open")) closeSheet();
     });
+    sCopyBtn.addEventListener("click", function () {
+      if (currentPack) shareLink(sCopyBtn, sCopyLabel, currentPack, true);
+    });
+
+    /* ---- "copy link to this package" button on each card ---- */
+    document.querySelectorAll(".pkg-copy[data-pack]").forEach(function (b) {
+      var label = b.querySelector(".cl-label");
+      b.addEventListener("click", function () {
+        shareLink(b, label, b.getAttribute("data-pack"), false);
+      });
+    });
+
+    /* ---- opening the page on a package link: scroll to it, highlight it, and ----
+       ---- re-open its item list if the link asked for that too              ---- */
+    var qp = new URLSearchParams(window.location.search);
+    var linkedPack = qp.get("pack");
+    if (linkedPack && PACKS.indexOf(linkedPack) !== -1) {
+      var card = document.getElementById("pkg-" + linkedPack);
+      if (card) {
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.setTimeout(function () {
+          var header = document.querySelector(".site-header");
+          var offset = (header ? header.getBoundingClientRect().height : 0) + 16;
+          var y = card.getBoundingClientRect().top + window.pageYOffset - offset;
+          window.scrollTo({ top: Math.max(y, 0), behavior: reduceMotion ? "auto" : "smooth" });
+          card.classList.add("pkg-focus");
+          window.setTimeout(function () { card.classList.remove("pkg-focus"); }, 2400);
+        }, 60);
+        if (qp.get("view") === "list") {
+          window.setTimeout(function () { openSheet(linkedPack); }, reduceMotion ? 60 : 420);
+        }
+      }
+    }
   }
 
   /* ---------- Mobile nav ---------- */
