@@ -148,7 +148,12 @@ document.addEventListener("DOMContentLoaded", function () {
       '<ul class="sheet-feat"></ul>' +
       '<p class="sheet-opt"></p>' +
       '</div>' +
-      '<div class="sheet-legend"></div><div class="sheet-body"></div></div>';
+      '<div class="sheet-legend"></div><div class="sheet-body"></div>' +
+      '<div class="sheet-footer">' +
+      '<div><span class="sheet-footer-label"></span>' +
+      '<span class="sheet-footer-price"></span></div>' +
+      '<button type="button" class="sheet-footer-cta"></button>' +
+      '</div></div>';
     document.body.appendChild(sheet);
 
     var sPanel = sheet.querySelector(".sheet-panel");
@@ -166,12 +171,114 @@ document.addEventListener("DOMContentLoaded", function () {
     var sLeg = sheet.querySelector(".sheet-legend");
     var sCopyBtn = sheet.querySelector(".sheet-copy");
     var sCopyLabel = sCopyBtn.querySelector(".cl-label");
+    var sFooter = sheet.querySelector(".sheet-footer");
+    var sFootLabel = sheet.querySelector(".sheet-footer-label");
+    var sFootPrice = sheet.querySelector(".sheet-footer-price");
+    var sFootCta = sheet.querySelector(".sheet-footer-cta");
     var currentPack = null;
     var currentMode = "preview";
+    var PUBLIC_API = "https://admin.sitouch.com/api/public";
+    var publicData = null, publicPromise = null;
+    var selection = {}; // per pack: { "cat|en": {flag, sell, checked} }
+    var extraSelection = null; // { key: {fr, en, unit, price, checked} }
 
     function t(k, fb) {
       var d = DICT[html.getAttribute("lang") || "en"] || DICT.en;
       return d[k] || fb;
+    }
+
+    function loadPublicData() {
+      if (!publicPromise) {
+        publicPromise = fetch(PUBLIC_API, { cache: "no-store" })
+          .then(function (r) { if (!r.ok) throw new Error("no data"); return r.json(); })
+          .then(function (d) { publicData = d; return d; })
+          .catch(function () { publicData = false; return null; });
+      }
+      return publicPromise;
+    }
+
+    function packBasePrice(pack) {
+      var card = document.getElementById("pkg-" + pack);
+      var priceEl = card && card.querySelector(".pkg-price[data-prices]");
+      if (!priceEl || !/^[0-2]$/.test(currentSize)) return null;
+      var prices = priceEl.getAttribute("data-prices").split(",");
+      return Number(prices[Number(currentSize)]);
+    }
+
+    function fmtAED(n) {
+      return Math.round(n).toLocaleString("en-US") + " AED";
+    }
+
+    /* builds (or rebuilds) the default selection state for a pack from the catalogue
+       flags + the published per-item sell prices, keeping any edits already made
+       this session for that same pack */
+    function ensureSelection(pack) {
+      if (selection[pack]) return selection[pack];
+      var col = PACKS.indexOf(pack);
+      var D = window.ST_ITEMS, sel = {};
+      var byKey = {};
+      if (publicData && publicData.packs && publicData.packs[pack]) {
+        publicData.packs[pack].items.forEach(function (it) {
+          byKey[it.cat + "|" + it.en] = it;
+        });
+      }
+      D.cats.forEach(function (cat) {
+        D.items[cat].forEach(function (r) {
+          var flag = r[col + 1];
+          var key = cat + "|" + r[0];
+          var pub = byKey[key];
+          sel[key] = { flag: flag, name: r[0], cat: cat,
+                       sell: pub ? pub.sell : null, checked: flag === 1 };
+        });
+      });
+      selection[pack] = sel;
+      return sel;
+    }
+
+    function ensureExtras() {
+      if (extraSelection) return extraSelection;
+      extraSelection = {};
+      var extras = (publicData && publicData.extras) || [];
+      extras.forEach(function (e, i) {
+        if (e.price == null) return; // not priced yet in admin — can't offer it here
+        extraSelection["x" + i] = { fr: e.fr, en: e.en, unit: e.unit, price: e.price, checked: false };
+      });
+      return extraSelection;
+    }
+
+    function computeTotal(pack) {
+      var base = packBasePrice(pack);
+      if (base == null) return null;
+      var sel = ensureSelection(pack), delta = 0;
+      Object.keys(sel).forEach(function (k) {
+        var it = sel[k];
+        if (it.sell == null) return;
+        if (it.flag === 1 && !it.checked) delta -= it.sell;
+        if (it.flag === 2 && it.checked) delta += it.sell;
+      });
+      var ex = ensureExtras();
+      Object.keys(ex).forEach(function (k) { if (ex[k].checked) delta += ex[k].price; });
+      return base + delta;
+    }
+
+    function waInquiryText(pack) {
+      var base = packBasePrice(pack), total = computeTotal(pack);
+      var sel = ensureSelection(pack), ex = ensureExtras();
+      var removed = [], added = [];
+      Object.keys(sel).forEach(function (k) {
+        var it = sel[k];
+        if (it.flag === 1 && !it.checked) removed.push(it.name);
+        if (it.flag === 2 && it.checked) added.push(it.name);
+      });
+      Object.keys(ex).forEach(function (k) { if (ex[k].checked) added.push(ex[k].en); });
+      var sizeBtn = document.querySelector('.seg button[data-size="' + currentSize + '"]');
+      var lines = ["Hello Signature Touch, I'd like to request a package:",
+                   "Package: " + NAMES[pack], "Size: " + (sizeBtn ? sizeBtn.textContent : currentSize)];
+      if (base != null) lines.push("Base price: " + fmtAED(base));
+      if (removed.length) lines.push("Remove: " + removed.join(", "));
+      if (added.length) lines.push("Add: " + added.join(", "));
+      if (total != null) lines.push("Indicative total: " + fmtAED(total) + " (to confirm)");
+      return lines.join("\n");
     }
 
     /* ---- copy to clipboard, with a manual fallback if the browser refuses ---- */
@@ -239,22 +346,98 @@ document.addEventListener("DOMContentLoaded", function () {
       return { inc: inc, tot: tot };
     }
 
+    function itemMarkup(key, it) {
+      var interactive = it.flag !== 0 && it.sell != null;
+      var checked = it.flag === 0 ? false : it.checked;
+      var cls, mark;
+      if (it.flag === 0) { cls = "n"; mark = "–"; }
+      else if (checked) { cls = "y"; mark = "✓"; }
+      else if (it.flag === 1) { cls = "off"; mark = "✕"; } // was included, client removed it
+      else { cls = "o"; mark = "+"; } // optional, not added yet
+      return '<li><button type="button" class="sheet-item ' + cls + (interactive ? " pick" : "") +
+        '" data-key="' + key.replace(/"/g, "&quot;") + '"' +
+        (interactive ? "" : " disabled") +
+        (it.flag !== 0 && it.sell == null ? ' title="' + t("it.noPrice", "Price not set yet — contact us to adjust") + '"' : "") +
+        "><i>" + mark + "</i><span>" + it.name + "</span>" +
+        (it.sell != null && it.flag !== 0 ? '<span class="px">' + (checked === (it.flag === 1) ? "" : (it.flag === 1 ? "−" : "+")) + fmtAED(it.sell).replace(" AED", "") + "</span>" : "") +
+        "</button></li>";
+    }
+
     function renderList(pack) {
-      var col = PACKS.indexOf(pack);
-      var D = window.ST_ITEMS, out = "";
+      var sel = ensureSelection(pack), D = window.ST_ITEMS, out = "";
+      var interactive = packBasePrice(pack) != null;
+      if (interactive) {
+        out += '<p class="sheet-extras-hint" style="margin-bottom:18px">' +
+          t("it.hint", "Tap an item to include or remove it — the price below updates as you go.") + "</p>";
+      }
       D.cats.forEach(function (cat) {
         var rows = D.items[cat], lis = "";
         rows.forEach(function (r) {
-          var v = r[col + 1];
-          lis += '<li class="' + MARK[v][0] + '"><i>' + MARK[v][1] + '</i>' + r[0] + "</li>";
+          var key = cat + "|" + r[0];
+          lis += itemMarkup(key, sel[key]);
         });
         out += '<section class="sheet-cat"><h4>' + t(cat, cat) + "</h4><ul>" + lis + "</ul></section>";
       });
+
+      var ex = ensureExtras(), exKeys = Object.keys(ex);
+      if (exKeys.length) {
+        var exLis = "";
+        exKeys.forEach(function (k) {
+          var e = ex[k];
+          var name = (html.getAttribute("lang") === "fr" ? e.fr : e.en) || e.fr;
+          var cls = e.checked ? "y" : "o";
+          exLis += '<li><button type="button" class="sheet-item pick ' + cls + '" data-extra="' + k + '">' +
+            "<i>" + (e.checked ? "✓" : "+") + "</i><span>" + name + "</span>" +
+            '<span class="px">' + fmtAED(e.price) + "</span></button></li>";
+        });
+        out += '<div class="sheet-extras"><h4>' + t("it.extras", "Optional extras") + "</h4>" +
+          '<p class="sheet-extras-hint">' + t("it.extrasHint", "Not included by default — add any you'd like a quote for.") + "</p>" +
+          "<ul>" + exLis + "</ul></div>";
+      }
+
       sLeg.innerHTML =
         '<span><i class="y">✓</i>' + t("it.inc", "Included") + "</span>" +
         '<span><i class="o">◆</i>' + t("it.opt", "Optional / to the design") + "</span>" +
         '<span><i class="n">–</i>' + t("it.no", "Not included") + "</span>";
       sBody.innerHTML = out;
+
+      sBody.querySelectorAll(".sheet-item.pick[data-key]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-key");
+          sel[key].checked = !sel[key].checked;
+          renderList(pack);
+          updateFooter(pack);
+        });
+      });
+      sBody.querySelectorAll(".sheet-item.pick[data-extra]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var k = btn.getAttribute("data-extra");
+          ex[k].checked = !ex[k].checked;
+          renderList(pack);
+          updateFooter(pack);
+        });
+      });
+
+      if (!publicData && publicData !== false) {
+        loadPublicData().then(function () {
+          if (currentMode === "list" && currentPack === pack) {
+            delete selection[pack]; extraSelection = null;
+            renderList(pack); updateFooter(pack);
+          }
+        });
+      }
+    }
+
+    function updateFooter(pack) {
+      var total = computeTotal(pack);
+      if (total == null) {
+        sFootLabel.textContent = "";
+        sFootPrice.innerHTML = t("it.onRequest", "Price on request") + "<small></small>";
+      } else {
+        sFootLabel.textContent = t("it.estTotal", "Estimated total");
+        sFootPrice.innerHTML = fmtAED(total) + "<small>" + t("it.estNote", "Indicative — confirmed on request") + "</small>";
+      }
+      sFootCta.textContent = t("it.requestBtn", "Request this");
     }
 
     function render(pack, mode) {
@@ -279,6 +462,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (currentMode === "list") {
         sKick.textContent = t("it.eyebrow", "Included, item by item");
         renderList(pack);
+        updateFooter(pack);
         sCopyLabel.textContent = t("pk.copyShort", "Copy link");
         sCopyBtn.setAttribute("aria-label", t("pk.copyListAria", "Copy a link to this item list"));
       } else {
@@ -321,6 +505,12 @@ document.addEventListener("DOMContentLoaded", function () {
     sCopyBtn.addEventListener("click", function () {
       if (currentPack) shareLink(sCopyBtn, sCopyLabel, currentPack, currentMode === "list");
     });
+    sFootCta.addEventListener("click", function () {
+      if (!currentPack) return;
+      window.open("https://wa.me/971564671660?text=" + encodeURIComponent(waInquiryText(currentPack)), "_blank");
+    });
+
+    loadPublicData();
 
     /* ---- "copy link to this package" button on each card: opens the preview popup ---- */
     document.querySelectorAll(".pkg-copy[data-pack]").forEach(function (b) {
